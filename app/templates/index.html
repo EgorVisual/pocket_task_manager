@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Task Manager</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --text: #1f2328;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main {
+      max-width: 640px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+    h1 { font-size: 28px; margin: 0 0 24px; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    button {
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+    .error { color: var(--error); margin: 8px 0 0; }
+    ul { list-style: none; padding: 0; margin: 24px 0 0; }
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .task-title { font-size: 16px; }
+    select {
+      padding: 6px 8px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Мои задачи</h1>
+  <form id="task-form">
+    <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
+    <button type="submit">Добавить</button>
+  </form>
+  <p id="form-error" class="error" hidden></p>
+  <ul id="task-list"></ul>
+</main>
+<script>
+  const STATUSES = ["к выполнению", "в работе", "выполнена"];
+
+  const taskList = document.getElementById("task-list");
+  const form = document.getElementById("task-form");
+  const titleInput = document.getElementById("task-title");
+  const formError = document.getElementById("form-error");
+
+  function render(tasks) {
+    taskList.innerHTML = "";
+    if (tasks.length === 0) {
+      const empty = document.createElement("li");
+      const note = document.createElement("span");
+      note.className = "empty";
+      note.textContent = "Список пуст";
+      empty.appendChild(note);
+      taskList.appendChild(empty);
+      return;
+    }
+    for (const task of tasks) {
+      const li = document.createElement("li");
+
+      const title = document.createElement("span");
+      title.className = "task-title";
+      title.textContent = task.title;
+
+      const select = document.createElement("select");
+      for (const status of STATUSES) {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        option.selected = status === task.status;
+        select.appendChild(option);
+      }
+      select.addEventListener("change", () => changeStatus(task.id, select.value));
+
+      li.appendChild(title);
+      li.appendChild(select);
+      taskList.appendChild(li);
+    }
+  }
+
+  async function loadTasks() {
+    const response = await fetch("/api/v1/tasks");
+    const tasks = await response.json();
+    render(tasks);
+  }
+
+  async function changeStatus(id, status) {
+    await fetch(`/api/v1/tasks/${id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    await loadTasks();
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const title = titleInput.value.trim();
+    if (!title) {
+      formError.textContent = "Название обязательно";
+      formError.hidden = false;
+      return;
+    }
+    formError.hidden = true;
+    const response = await fetch("/api/v1/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    if (!response.ok) {
+      const data = await response.json();
+      formError.textContent = data.detail || "Не удалось создать задачу";
+      formError.hidden = false;
+      return;
+    }
+    titleInput.value = "";
+    await loadTasks();
+  });
+
+  loadTasks();
+</script>
+</body>
+</html>

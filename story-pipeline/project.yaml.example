@@ -1,0 +1,33 @@
+# Единый источник информации о проекте для story-скиллов/команд.
+# Скопируй в .opencode/project.yaml и заполни значения.
+name: my-project
+
+github:
+  owner: <github-user-or-org>
+  repo: <repo-name>
+
+# Kanban-доска (GitHub Projects V2). Номер доски возвращает board-init.sh.
+tracker:
+  project_number: <board-number>
+  status_field: Status
+  statuses: [Idea, Discussion, Ready, Proposed, In progress, Done]
+  fields:
+    epic: Epic
+    priority: Priority
+    ai_cost: "AI cost"
+    openspec_change: "OpenSpec change"
+
+# Формат issue.
+issue:
+  title_format: "{CODE}-{NN}: {Название}"
+  labels:
+    types: [story, spike, epic]      # тип задачи (без lifecycle-label)
+    epic_prefix: "epic:"
+    ai_prefix: "ai:"
+    ai_values: [none, low, medium]
+    priorities: [P0, P1, P2, P3]
+  sections: [История, Контекст в коде, Что входит, Критерии приёмки, Не входит, Допущения и открытые вопросы]
+  template: .github/ISSUE_TEMPLATE/story.md
+
+# Коды эпиков: {CODE}: название. Заполняется по мере появления roadmap.
+epics: {}

@@ -1,0 +1,29 @@
+name: pocket_task_manager
+
+github:
+  owner: EgorVisual
+  repo: pocket_task_manager
+
+tracker:
+  project_number: 11
+  status_field: Status
+  statuses: [Idea, Discussion, Ready, Proposed, In progress, Done]
+  fields:
+    epic: Epic
+    priority: Priority
+    ai_cost: "AI cost"
+    openspec_change: "OpenSpec change"
+
+issue:
+  title_format: "{CODE}-{NN}: {Название}"
+  labels:
+    types: [story, spike, epic]
+    epic_prefix: "epic:"
+    ai_prefix: "ai:"
+    ai_values: [none, low, medium]
+    priorities: [P0, P1, P2, P3]
+  sections: [История, Контекст в коде, Что входит, Критерии приёмки, Не входит, Допущения и открытые вопросы]
+  template: .github/ISSUE_TEMPLATE/story.md
+
+epics:
+  FOUND: "Основа проекта"
