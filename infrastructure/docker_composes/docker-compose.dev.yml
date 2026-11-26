@@ -1,0 +1,51 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    command: [ nginx, '-g', 'daemon off;' ]
+    ports:
+      - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
+    networks:
+      - dev
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      APP_HOST: ${NGINX_APP_HOST}
+      APP_PORT: ${BACKEND_PORT}
+    depends_on:
+      - app
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
+  app:
+    image: ${DOCKER_USERNAME}/${DOCKER_REPO}:${DOCKER_TAG}
+    networks:
+      - dev
+    environment:
+      PROJECT_NAME: ${BACKEND_PROJECT_NAME}
+      VERSION: ${BACKEND_VERSION}
+      DEBUG: ${BACKEND_DEBUG}
+      PORT: ${BACKEND_PORT}
+      HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:${BACKEND_PORT}/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - "node.labels.TAG==main"
+      restart_policy:
+        condition: on-failure
+
+networks:
+  dev:
+    name: ptm_dev
