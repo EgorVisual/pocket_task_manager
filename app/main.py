@@ -1,14 +1,23 @@
 from pathlib import Path
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+from db.session import engine
 from core.config import SETTINGS
 from api.v1.routes.tasks import router as tasks_router
 
 
-app = FastAPI(title=SETTINGS.project_name, version=SETTINGS.version)
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await engine.dispose()
+
+
+app = FastAPI(title=SETTINGS.project_name, version=SETTINGS.version, lifespan=lifespan)
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 

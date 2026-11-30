@@ -1,25 +1,17 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 
 from main import app
-import pytest
-from fastapi.testclient import TestClient
+from httpx import AsyncClient, ASGITransport
+from sqlalchemy import text
+from sqlalchemy.pool import NullPool
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-from core.dependencies import get_task_service
-from services.task_service import TaskService
-from repositories.task_repository import InMemoryTaskRepository
-
-
-@pytest.fixture
-def client() -> Iterator[TestClient]:
-    repository = InMemoryTaskRepository()
-    app.dependency_overrides[get_task_service] = lambda: TaskService(repository)
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
+from db.session import get_session
+from core.config import SETTINGS
 
 
-def test_create_task_defaults_to_todo(client: TestClient) -> None:
-    response = client.post("/api/v1/tasks", json={"title": "Купить молоко"})
+async def test_create_task_defaults_to_todo(client: AsyncClient) -> None:
+    response = await client.post("/api/v1/tasks", json={"title": "Купить молоко"})
 
     assert response.status_code == 201
     body = response.json()
@@ -27,18 +19,18 @@ def test_create_task_defaults_to_todo(client: TestClient) -> None:
     assert body["status"] == "к выполнению"
 
 
-def test_create_task_with_empty_title_is_rejected(client: TestClient) -> None:
-    response = client.post("/api/v1/tasks", json={"title": ""})
+async def test_create_task_with_empty_title_is_rejected(client: AsyncClient) -> None:
+    response = await client.post("/api/v1/tasks", json={"title": ""})
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Название задачи обязательно"
 
 
-def test_list_tasks_shows_statuses(client: TestClient) -> None:
-    client.post("/api/v1/tasks", json={"title": "Первая"})
-    client.post("/api/v1/tasks", json={"title": "Вторая"})
+async def test_list_tasks_shows_statuses(client: AsyncClient) -> None:
+    await client.post("/api/v1/tasks", json={"title": "Первая"})
+    await client.post("/api/v1/tasks", json={"title": "Вторая"})
 
-    response = client.get("/api/v1/tasks")
+    response = await client.get("/api/v1/tasks")
 
     assert response.status_code == 200
     body = response.json()
@@ -47,42 +39,73 @@ def test_list_tasks_shows_statuses(client: TestClient) -> None:
     assert body[1]["title"] == "Первая"
 
 
-def test_change_status_to_in_progress(client: TestClient) -> None:
-    created = client.post("/api/v1/tasks", json={"title": "Задача"}).json()
+async def test_change_status_to_in_progress(client: AsyncClient) -> None:
+    created = (await client.post("/api/v1/tasks", json={"title": "Задача"})).json()
 
-    response = client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "в работе"})
+    response = await client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "в работе"})
 
     assert response.status_code == 200
     assert response.json()["status"] == "в работе"
 
 
-def test_change_status_to_done(client: TestClient) -> None:
-    created = client.post("/api/v1/tasks", json={"title": "Задача"}).json()
+async def test_change_status_to_done(client: AsyncClient) -> None:
+    created = (await client.post("/api/v1/tasks", json={"title": "Задача"})).json()
 
-    response = client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "выполнена"})
+    response = await client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "выполнена"})
 
     assert response.status_code == 200
     assert response.json()["status"] == "выполнена"
 
 
-def test_change_status_unknown_task_returns_404(client: TestClient) -> None:
-    response = client.patch("/api/v1/tasks/999/status", json={"status": "в работе"})
+async def test_change_status_unknown_task_returns_404(client: AsyncClient) -> None:
+    response = await client.patch("/api/v1/tasks/999/status", json={"status": "в работе"})
 
     assert response.status_code == 404
 
 
-def test_change_status_with_invalid_value_returns_422(client: TestClient) -> None:
-    created = client.post("/api/v1/tasks", json={"title": "Задача"}).json()
+async def test_change_status_with_invalid_value_returns_422(client: AsyncClient) -> None:
+    created = (await client.post("/api/v1/tasks", json={"title": "Задача"})).json()
 
-    response = client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "неизвестный"})
+    response = await client.patch(f"/api/v1/tasks/{created['id']}/status", json={"status": "неизвестный"})
 
     assert response.status_code == 422
 
 
-def test_in_memory_storage_resets_with_fresh_repository() -> None:
-    service = TaskService(InMemoryTaskRepository())
-    service.create_task("Задача")
+async def test_data_survives_restart(postgres_url: str, engine: AsyncEngine) -> None:
+    factory = async_sessionmaker(engine, expire_on_commit=False)
 
-    fresh_repository = InMemoryTaskRepository()
+    async def override_get_session() -> AsyncIterator[AsyncSession]:
+        async with factory() as session:
+            yield session
+            await session.commit()
 
-    assert fresh_repository.list() == []
+    app.dependency_overrides[get_session] = override_get_session
+    transport = ASGITransport(app=app)
+
+    async with factory() as session:
+        await session.execute(text(f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks RESTART IDENTITY'))
+        await session.commit()
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        created = (await client.post("/api/v1/tasks", json={"title": "Задача"})).json()
+
+    fresh_engine = create_async_engine(postgres_url, poolclass=NullPool)
+    fresh_factory = async_sessionmaker(fresh_engine, expire_on_commit=False)
+
+    async def override_fresh_session() -> AsyncIterator[AsyncSession]:
+        async with fresh_factory() as session:
+            yield session
+            await session.commit()
+
+    app.dependency_overrides[get_session] = override_fresh_session
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/api/v1/tasks")
+
+    app.dependency_overrides.clear()
+    await fresh_engine.dispose()
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    assert body[0] == created

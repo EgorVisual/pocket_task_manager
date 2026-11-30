@@ -8,7 +8,8 @@
 
 - `app/api/v1/routes` — HTTP-слой: валидация входа, трансляция доменных ошибок в `HTTPException`.
 - `app/services` — бизнес-правила, доменные исключения, отдача сериализуемого `dict` (mapper).
-- `app/repositories` — доступ к данным: абстракция `TaskRepository` и in-memory реализация.
+- `app/repositories` — доступ к данным: абстракция `TaskRepository` и реализация поверх SQLAlchemy (`SqlAlchemyTaskRepository`).
+- `app/db` — ORM-модель `Task`, `AsyncEngine`/`async_sessionmaker` и зависимость `get_session` (сессия на запрос).
 - `app/domain` — доменная сущность «Задача» и перечисление статусов.
 - `app/core` — конфигурация (`pydantic-settings`) и DI-фабрика сервиса.
 
@@ -45,7 +46,10 @@
 
 ## Хранение
 
-`InMemoryTaskRepository` хранит задачи в `dict[int, Task]` внутри процесса.
-Данные не переживают перезапуск приложения. Замена на SQLAlchemy + Postgres
-и переход на async возможны за счёт интерфейса `TaskRepository` без переписывания
-сервисов.
+`SqlAlchemyTaskRepository` хранит задачи в PostgreSQL через SQLAlchemy (asyncio)
+и `asyncpg`. Таблица `tasks` и служебная `alembic_version` размещаются в отдельной
+схеме (`database_schema`, по умолчанию `ptm`), создаваемой миграциями Alembic
+(`alembic upgrade head` при старте контейнера). Статус хранится как
+`VARCHAR(32)` со значением `TaskStatus.value`, порядок списка — `ORDER BY id DESC`.
+Данные переживают перезапуск приложения и доступны всем инстансам, подключённым
+к одной базе.

@@ -1,11 +1,11 @@
 # Инфраструктура Pocket Task Manager
 
-Docker-обвязка для сборки и развертки на удалённом стенде. Стек: `nginx` (reverse-proxy) + `app` (FastAPI). БД и миграций нет.
+Docker-обвязка для сборки и развертки на удалённом стенде. Стек: `nginx` (reverse-proxy) + `app` (FastAPI) + `postgres` (PostgreSQL 16). Миграции применяются Alembic при старте `app`.
 
 ## Файлы
 
 - `../Dockerfile` — multi-stage образ (`base` + `dev`), Python 3.12, Poetry, запуск от non-root пользователя.
-- `../startup.sh` — запуск приложения в контейнере.
+- `../startup.sh` — применение миграций (`alembic upgrade head`) и запуск приложения в контейнере.
 - `docker_composes/docker-compose.yml` — сборка из исходников (локальная проверка/стенд).
 - `docker_composes/docker-compose.dev.yml` — запуск из готового образа `${DOCKER_USERNAME}/${DOCKER_REPO}:${DOCKER_TAG}`.
 - `docker_composes/docker-compose.build.yml` — build/push образа для CI.

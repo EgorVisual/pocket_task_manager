@@ -32,6 +32,10 @@ services:
       DEBUG: ${BACKEND_DEBUG}
       PORT: ${BACKEND_PORT}
       HOST: 0.0.0.0
+      DATABASE_URL: ${BACKEND_DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:${BACKEND_PORT}/healthz"]
       interval: 10s
@@ -46,6 +50,29 @@ services:
       restart_policy:
         condition: on-failure
 
+  postgres:
+    image: postgres:16-alpine
+    networks:
+      - dev
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
 networks:
   dev:
     name: ptm_dev
+
+volumes:
+  postgres_data:
