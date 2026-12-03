@@ -12,6 +12,7 @@ class TaskStatus(StrEnum):
 @dataclass
 class Task:
     id: int
+    user_id: int
     title: str
     status: TaskStatus
     created_at: datetime

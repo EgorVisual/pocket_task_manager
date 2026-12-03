@@ -19,7 +19,12 @@ from core.config import SETTINGS
 
 os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
-TRUNCATE_TASKS = text(f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks RESTART IDENTITY')
+TRUNCATE_ALL = text(
+    f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks, "{SETTINGS.database_schema}".users RESTART IDENTITY CASCADE'
+)
+
+TEST_USER_EMAIL = "user@example.com"
+TEST_USER_PASSWORD = "password123"
 
 
 @pytest.fixture(scope="session")
@@ -61,7 +66,7 @@ async def client(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIter
     app.dependency_overrides[get_session] = override_get_session
 
     async with session_factory() as session:
-        await session.execute(TRUNCATE_TASKS)
+        await session.execute(TRUNCATE_ALL)
         await session.commit()
 
     transport = ASGITransport(app=app)
@@ -69,3 +74,20 @@ async def client(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIter
         yield async_client
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def auth_headers(client: AsyncClient) -> dict[str, str]:
+    register_response = await client.post(
+        "/api/v1/auth/register",
+        json={"email": TEST_USER_EMAIL, "password": TEST_USER_PASSWORD},
+    )
+    assert register_response.status_code == 201
+
+    login_response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": TEST_USER_EMAIL, "password": TEST_USER_PASSWORD},
+    )
+    assert login_response.status_code == 200
+    token = login_response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

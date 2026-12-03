@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,9 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/pocket_task_manager"
     database_schema: str = "ptm"
+    jwt_secret: SecretStr
+    jwt_algorithm: str = "HS256"
+    jwt_expires_minutes: int = 60
 
 
-SETTINGS = Settings()
+SETTINGS = Settings()  # type: ignore[call-arg]

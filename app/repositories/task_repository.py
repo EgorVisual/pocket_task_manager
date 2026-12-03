@@ -14,11 +14,11 @@ class TaskRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def get(self, task_id: int) -> Task | None:
+    async def get(self, task_id: int, user_id: int) -> Task | None:
         raise NotImplementedError
 
     @abstractmethod
-    async def list(self) -> list[Task]:
+    async def list(self, user_id: int) -> list[Task]:
         raise NotImplementedError
 
     @abstractmethod
@@ -32,6 +32,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
 
     async def add(self, task: Task) -> Task:
         row = TaskModel(
+            user_id=task.user_id,
             title=task.title,
             status=task.status.value,
             created_at=task.created_at,
@@ -41,16 +42,24 @@ class SqlAlchemyTaskRepository(TaskRepository):
         await self._session.flush()
         return self._to_domain(row)
 
-    async def get(self, task_id: int) -> Task | None:
-        row = await self._session.get(TaskModel, task_id)
+    async def get(self, task_id: int, user_id: int) -> Task | None:
+        result = await self._session.execute(
+            select(TaskModel).where(TaskModel.id == task_id, TaskModel.user_id == user_id)
+        )
+        row = result.scalar_one_or_none()
         return self._to_domain(row) if row is not None else None
 
-    async def list(self) -> list[Task]:
-        result = await self._session.execute(select(TaskModel).order_by(TaskModel.id.desc()))
+    async def list(self, user_id: int) -> list[Task]:
+        result = await self._session.execute(
+            select(TaskModel).where(TaskModel.user_id == user_id).order_by(TaskModel.id.desc())
+        )
         return [self._to_domain(row) for row in result.scalars().all()]
 
     async def update(self, task: Task) -> Task:
-        row = await self._session.get(TaskModel, task.id)
+        result = await self._session.execute(
+            select(TaskModel).where(TaskModel.id == task.id, TaskModel.user_id == task.user_id)
+        )
+        row = result.scalar_one_or_none()
         if row is None:
             raise TaskNotFoundError("Задача не найдена")
         row.title = task.title
@@ -63,6 +72,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
     def _to_domain(row: TaskModel) -> Task:
         return Task(
             id=row.id,
+            user_id=row.user_id,
             title=row.title,
             status=TaskStatus(row.status),
             created_at=row.created_at,

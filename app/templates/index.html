@@ -6,85 +6,282 @@
   <title>Pocket Task Manager</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f8fafc;
       --surface: #ffffff;
-      --border: #e2e5ea;
-      --text: #1f2328;
-      --muted: #6b7280;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
       --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ring: rgba(37, 99, 235, 0.15);
       --error: #dc2626;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
-    main {
-      max-width: 640px;
-      margin: 48px auto;
-      padding: 0 16px;
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
     }
-    h1 { font-size: 28px; margin: 0 0 24px; }
-    form { display: flex; gap: 8px; }
-    input[type="text"] {
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 16px;
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
+      padding: 40px 32px;
+      box-shadow: var(--shadow);
     }
-    button {
-      padding: 10px 16px;
-      font-size: 16px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .brand-name { font-weight: 600; font-size: 15px; }
+    .auth-card h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.01em; }
+    .auth-card .subtitle { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 15px;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input::placeholder { color: #94a3b8; }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+    .hint { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    button.primary {
+      width: 100%;
+      height: 44px;
+      font-size: 15px;
+      font-weight: 600;
       border: none;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--accent);
       color: #fff;
       cursor: pointer;
+      transition: background-color 0.15s ease;
     }
-    .error { color: var(--error); margin: 8px 0 0; }
+    button.primary:hover { background: var(--accent-hover); }
+    .error { color: var(--error); margin: 12px 0 0; font-size: 13px; }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 20px 0 16px;
+    }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    button.ghost {
+      width: 100%;
+      height: 44px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    button.ghost:hover { background: var(--bg); }
+
+    .main { max-width: 640px; margin: 48px auto; padding: 0 16px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .topbar h1 { font-size: 28px; margin: 0; }
+    .topbar button { width: auto; height: 40px; padding: 0 16px; }
+    #task-form { display: flex; gap: 8px; }
+    #task-form input { flex: 1; }
+    #task-form button.primary { width: auto; padding: 0 20px; }
     ul { list-style: none; padding: 0; margin: 24px 0 0; }
     li {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 14px 16px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       margin-bottom: 8px;
     }
     .task-title { font-size: 16px; }
     select {
-      padding: 6px 8px;
+      padding: 8px 10px;
       font-size: 14px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--surface);
+      color: var(--text);
     }
     .empty { color: var(--muted); }
   </style>
 </head>
 <body>
-<main>
-  <h1>Мои задачи</h1>
-  <form id="task-form">
-    <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
-    <button type="submit">Добавить</button>
-  </form>
-  <p id="form-error" class="error" hidden></p>
-  <ul id="task-list"></ul>
-</main>
+
+  <section id="login-screen" class="auth-wrap" hidden>
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-name">Pocket Task Manager</div>
+      </div>
+      <h1>Вход</h1>
+      <p class="subtitle">Войдите, чтобы видеть свои задачи</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">Логин</label>
+          <input id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="login-password">Пароль</label>
+          <input id="login-password" type="password" placeholder="Введите пароль" autocomplete="current-password" required>
+        </div>
+        <button class="primary" type="submit">Войти</button>
+      </form>
+      <p id="login-error" class="error" hidden></p>
+      <div class="divider">или</div>
+      <button id="to-register" class="ghost" type="button">Создать аккаунт</button>
+    </div>
+  </section>
+
+  <section id="register-screen" class="auth-wrap" hidden>
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-name">Pocket Task Manager</div>
+      </div>
+      <h1>Регистрация</h1>
+      <p class="subtitle">Создайте аккаунт, чтобы начать</p>
+      <form id="register-form">
+        <div class="field">
+          <label for="register-email">Логин</label>
+          <input id="register-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="register-password">Пароль</label>
+          <input id="register-password" type="password" placeholder="Минимум 8 символов" autocomplete="new-password" minlength="8" required>
+        </div>
+        <button class="primary" type="submit">Зарегистрироваться</button>
+      </form>
+      <p id="register-error" class="error" hidden></p>
+      <div class="divider">или</div>
+      <button id="to-login" class="ghost" type="button">У меня уже есть аккаунт</button>
+    </div>
+  </section>
+
+  <section id="tasks-screen" class="main" hidden>
+    <header class="topbar">
+      <h1>Мои задачи</h1>
+      <button id="logout-btn" class="ghost" type="button">Выйти</button>
+    </header>
+    <form id="task-form">
+      <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
+      <button class="primary" type="submit">Добавить</button>
+    </form>
+    <p id="form-error" class="error" hidden></p>
+    <ul id="task-list"></ul>
+  </section>
+
 <script>
   const STATUSES = ["к выполнению", "в работе", "выполнена"];
+  const TOKEN_KEY = "ptm_token";
+
+  const loginScreen = document.getElementById("login-screen");
+  const registerScreen = document.getElementById("register-screen");
+  const tasksScreen = document.getElementById("tasks-screen");
+
+  const loginForm = document.getElementById("login-form");
+  const registerForm = document.getElementById("register-form");
+  const loginError = document.getElementById("login-error");
+  const registerError = document.getElementById("register-error");
+  const formError = document.getElementById("form-error");
 
   const taskList = document.getElementById("task-list");
-  const form = document.getElementById("task-form");
+  const taskForm = document.getElementById("task-form");
   const titleInput = document.getElementById("task-title");
-  const formError = document.getElementById("form-error");
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY); }
+  function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
+  function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+  function showScreen(screen) {
+    loginScreen.hidden = screen !== loginScreen;
+    registerScreen.hidden = screen !== registerScreen;
+    tasksScreen.hidden = screen !== tasksScreen;
+  }
+
+  function showError(el, message) {
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  function clearError(el) {
+    el.hidden = true;
+    el.textContent = "";
+  }
+
+  function extractError(data) {
+    if (typeof data.detail === "string") return data.detail;
+    if (Array.isArray(data.detail) && data.detail.length > 0 && data.detail[0].msg) {
+      return data.detail[0].msg;
+    }
+    return "Что-то пошло не так";
+  }
+
+  async function apiFetch(url, options = {}) {
+    const token = getToken();
+    const headers = { ...(options.headers || {}) };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401) {
+      clearToken();
+      showScreen(loginScreen);
+      showError(loginError, "Сессия истекла, войдите снова");
+      throw new Error("unauthorized");
+    }
+    return response;
+  }
 
   function render(tasks) {
     taskList.innerHTML = "";
@@ -121,13 +318,13 @@
   }
 
   async function loadTasks() {
-    const response = await fetch("/api/v1/tasks");
+    const response = await apiFetch("/api/v1/tasks");
     const tasks = await response.json();
     render(tasks);
   }
 
   async function changeStatus(id, status) {
-    await fetch(`/api/v1/tasks/${id}/status`, {
+    await apiFetch(`/api/v1/tasks/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
@@ -135,31 +332,100 @@
     await loadTasks();
   }
 
-  form.addEventListener("submit", async (event) => {
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearError(loginError);
+    const email = document.getElementById("login-email").value.trim();
+    const password = document.getElementById("login-password").value;
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!response.ok) {
+      showError(loginError, extractError(await response.json()));
+      return;
+    }
+    const data = await response.json();
+    setToken(data.access_token);
+    loginForm.reset();
+    showScreen(tasksScreen);
+    await loadTasks();
+  });
+
+  registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearError(registerError);
+    const email = document.getElementById("register-email").value.trim();
+    const password = document.getElementById("register-password").value;
+    const response = await fetch("/api/v1/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!response.ok) {
+      showError(registerError, extractError(await response.json()));
+      return;
+    }
+    const loginResponse = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!loginResponse.ok) {
+      showError(registerError, extractError(await loginResponse.json()));
+      return;
+    }
+    const data = await loginResponse.json();
+    setToken(data.access_token);
+    registerForm.reset();
+    showScreen(tasksScreen);
+    await loadTasks();
+  });
+
+  document.getElementById("to-register").addEventListener("click", () => {
+    clearError(registerError);
+    showScreen(registerScreen);
+  });
+
+  document.getElementById("to-login").addEventListener("click", () => {
+    clearError(loginError);
+    showScreen(loginScreen);
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", () => {
+    clearToken();
+    clearError(loginError);
+    showScreen(loginScreen);
+  });
+
+  taskForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = titleInput.value.trim();
     if (!title) {
-      formError.textContent = "Название обязательно";
-      formError.hidden = false;
+      showError(formError, "Название обязательно");
       return;
     }
-    formError.hidden = true;
-    const response = await fetch("/api/v1/tasks", {
+    clearError(formError);
+    const response = await apiFetch("/api/v1/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
     });
     if (!response.ok) {
-      const data = await response.json();
-      formError.textContent = data.detail || "Не удалось создать задачу";
-      formError.hidden = false;
+      showError(formError, extractError(await response.json()));
       return;
     }
     titleInput.value = "";
     await loadTasks();
   });
 
-  loadTasks();
+  if (getToken()) {
+    showScreen(tasksScreen);
+    loadTasks();
+  } else {
+    showScreen(loginScreen);
+  }
 </script>
 </body>
 </html>

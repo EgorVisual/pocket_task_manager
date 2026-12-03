@@ -8,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 
 from db.session import engine
 from core.config import SETTINGS
+from api.v1.routes.auth import router as auth_router
 from api.v1.routes.tasks import router as tasks_router
 
 
@@ -33,6 +34,7 @@ def healthz() -> dict[str, str]:
 
 
 app.include_router(tasks_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
 
 
 if __name__ == "__main__":
