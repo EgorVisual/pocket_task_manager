@@ -13,6 +13,7 @@ class TaskStatus(StrEnum):
 class Task:
     id: int
     user_id: int
+    project_id: int
     title: str
     status: TaskStatus
     created_at: datetime

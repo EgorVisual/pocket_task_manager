@@ -127,13 +127,16 @@
     }
     button.ghost:hover { background: var(--bg); }
 
-    .main { max-width: 640px; margin: 48px auto; padding: 0 16px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .main { max-width: 760px; margin: 48px auto; padding: 0 16px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 12px; }
     .topbar h1 { font-size: 28px; margin: 0; }
+    .topbar .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar .topbar-left h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .topbar button { width: auto; height: 40px; padding: 0 16px; }
-    #task-form { display: flex; gap: 8px; }
-    #task-form input { flex: 1; }
-    #task-form button.primary { width: auto; padding: 0 20px; }
+    .topbar .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    form.inline-form { display: flex; gap: 8px; }
+    form.inline-form input { flex: 1; }
+    form.inline-form button.primary { width: auto; padding: 0 20px; }
     ul { list-style: none; padding: 0; margin: 24px 0 0; }
     li {
       display: flex;
@@ -147,6 +150,12 @@
       margin-bottom: 8px;
     }
     .task-title { font-size: 16px; }
+    .project-name { font-size: 16px; font-weight: 600; }
+    .project-meta { color: var(--muted); font-size: 13px; }
+    .row-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .row-actions button { width: auto; height: 34px; padding: 0 12px; font-size: 13px; }
+    .link-button { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 16px; font-weight: 600; padding: 0; }
+    .link-button:hover { color: var(--accent-hover); }
     select {
       padding: 8px 10px;
       font-size: 14px;
@@ -156,6 +165,49 @@
       color: var(--text);
     }
     .empty { color: var(--muted); }
+    .board { display: flex; gap: 16px; align-items: flex-start; margin-top: 24px; overflow-x: auto; padding-bottom: 8px; }
+    .board-column {
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .board-column h3 { margin: 0 0 12px; font-size: 14px; color: var(--muted); font-weight: 600; }
+    .board-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .board-card .task-title { font-size: 15px; }
+    .board-empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    .config-panel {
+      margin-top: 24px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .config-panel h2 { font-size: 16px; margin: 0 0 12px; }
+    .config-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .config-row:last-child { border-bottom: none; }
+    .config-row input[type="checkbox"] { width: auto; height: auto; }
+    .config-row label { flex: 1; font-size: 15px; }
+    .config-row button { width: auto; height: 30px; padding: 0 10px; font-size: 13px; }
+    .config-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .config-actions button { flex: 1; }
   </style>
 </head>
 <body>
@@ -210,17 +262,47 @@
     </div>
   </section>
 
-  <section id="tasks-screen" class="main" hidden>
+  <section id="projects-screen" class="main" hidden>
     <header class="topbar">
-      <h1>Мои задачи</h1>
+      <h1>Проекты</h1>
       <button id="logout-btn" class="ghost" type="button">Выйти</button>
     </header>
-    <form id="task-form">
+    <form id="project-form" class="inline-form">
+      <input id="project-name" type="text" placeholder="Название проекта" autocomplete="off">
+      <input id="project-description" type="text" placeholder="Описание (необязательно)" autocomplete="off">
+      <button class="primary" type="submit">Создать</button>
+    </form>
+    <p id="project-error" class="error" hidden></p>
+    <ul id="project-list"></ul>
+  </section>
+
+  <section id="project-screen" class="main" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="back-to-projects" class="ghost" type="button">← Проекты</button>
+        <h1 id="project-title">Проект</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggle-view" class="ghost" type="button">Доска</button>
+        <button id="board-config-btn" class="ghost" type="button">Колонки</button>
+        <button id="logout-btn-2" class="ghost" type="button">Выйти</button>
+      </div>
+    </header>
+    <form id="task-form" class="inline-form">
       <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
       <button class="primary" type="submit">Добавить</button>
     </form>
     <p id="form-error" class="error" hidden></p>
     <ul id="task-list"></ul>
+    <div id="board" class="board" hidden></div>
+    <div id="board-config-panel" class="config-panel" hidden>
+      <h2>Колонки доски</h2>
+      <div id="board-config-list"></div>
+      <div class="config-actions">
+        <button id="save-board-config" class="primary" type="button">Сохранить</button>
+        <button id="cancel-board-config" class="ghost" type="button">Отмена</button>
+      </div>
+    </div>
   </section>
 
 <script>
@@ -229,26 +311,44 @@
 
   const loginScreen = document.getElementById("login-screen");
   const registerScreen = document.getElementById("register-screen");
-  const tasksScreen = document.getElementById("tasks-screen");
+  const projectsScreen = document.getElementById("projects-screen");
+  const projectScreen = document.getElementById("project-screen");
 
   const loginForm = document.getElementById("login-form");
   const registerForm = document.getElementById("register-form");
   const loginError = document.getElementById("login-error");
   const registerError = document.getElementById("register-error");
   const formError = document.getElementById("form-error");
+  const projectError = document.getElementById("project-error");
+
+  const projectList = document.getElementById("project-list");
+  const projectForm = document.getElementById("project-form");
+  const projectNameInput = document.getElementById("project-name");
+  const projectDescriptionInput = document.getElementById("project-description");
 
   const taskList = document.getElementById("task-list");
+  const boardEl = document.getElementById("board");
   const taskForm = document.getElementById("task-form");
   const titleInput = document.getElementById("task-title");
+  const projectTitle = document.getElementById("project-title");
+  const toggleViewBtn = document.getElementById("toggle-view");
+  const boardConfigPanel = document.getElementById("board-config-panel");
+  const boardConfigList = document.getElementById("board-config-list");
+
+  let currentProject = null;
+  let currentView = "list";
 
   function getToken() { return localStorage.getItem(TOKEN_KEY); }
   function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
   function clearToken() { localStorage.removeItem(TOKEN_KEY); }
 
+  function viewKey(projectId) { return `ptm_view_${projectId}`; }
+
   function showScreen(screen) {
     loginScreen.hidden = screen !== loginScreen;
     registerScreen.hidden = screen !== registerScreen;
-    tasksScreen.hidden = screen !== tasksScreen;
+    projectsScreen.hidden = screen !== projectsScreen;
+    projectScreen.hidden = screen !== projectScreen;
   }
 
   function showError(el, message) {
@@ -283,8 +383,72 @@
     return response;
   }
 
+  function createStatusSelect(task) {
+    const select = document.createElement("select");
+    for (const status of STATUSES) {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      option.selected = status === task.status;
+      select.appendChild(option);
+    }
+    select.addEventListener("change", () => changeStatus(task.id, select.value));
+    return select;
+  }
+
+  function renderProjects(projects) {
+    projectList.innerHTML = "";
+    if (projects.length === 0) {
+      const empty = document.createElement("li");
+      const note = document.createElement("span");
+      note.className = "empty";
+      note.textContent = "Проектов пока нет";
+      empty.appendChild(note);
+      projectList.appendChild(empty);
+      return;
+    }
+    for (const project of projects) {
+      const li = document.createElement("li");
+
+      const info = document.createElement("div");
+      const name = document.createElement("button");
+      name.className = "link-button";
+      name.type = "button";
+      name.textContent = project.name;
+      name.addEventListener("click", () => openProject(project));
+      info.appendChild(name);
+      if (project.description) {
+        const meta = document.createElement("div");
+        meta.className = "project-meta";
+        meta.textContent = project.description;
+        info.appendChild(meta);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+      const renameBtn = document.createElement("button");
+      renameBtn.className = "ghost";
+      renameBtn.type = "button";
+      renameBtn.textContent = "Переименовать";
+      renameBtn.addEventListener("click", () => renameProject(project));
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "ghost";
+      deleteBtn.type = "button";
+      deleteBtn.textContent = "Удалить";
+      deleteBtn.addEventListener("click", () => deleteProject(project));
+      actions.appendChild(renameBtn);
+      actions.appendChild(deleteBtn);
+
+      li.appendChild(info);
+      li.appendChild(actions);
+      projectList.appendChild(li);
+    }
+  }
+
   function render(tasks) {
     taskList.innerHTML = "";
+    taskList.hidden = false;
+    boardEl.hidden = true;
     if (tasks.length === 0) {
       const empty = document.createElement("li");
       const note = document.createElement("span");
@@ -296,31 +460,62 @@
     }
     for (const task of tasks) {
       const li = document.createElement("li");
-
       const title = document.createElement("span");
       title.className = "task-title";
       title.textContent = task.title;
-
-      const select = document.createElement("select");
-      for (const status of STATUSES) {
-        const option = document.createElement("option");
-        option.value = status;
-        option.textContent = status;
-        option.selected = status === task.status;
-        select.appendChild(option);
-      }
-      select.addEventListener("change", () => changeStatus(task.id, select.value));
-
       li.appendChild(title);
-      li.appendChild(select);
+      li.appendChild(createStatusSelect(task));
       taskList.appendChild(li);
     }
   }
 
+  function renderBoard(tasks) {
+    boardEl.innerHTML = "";
+    taskList.hidden = true;
+    boardEl.hidden = false;
+    const columns = (currentProject && currentProject.board_config) || STATUSES;
+    for (const status of columns) {
+      const col = document.createElement("div");
+      col.className = "board-column";
+      const header = document.createElement("h3");
+      header.textContent = status;
+      col.appendChild(header);
+
+      const inColumn = tasks.filter((task) => task.status === status);
+      if (inColumn.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "board-empty";
+        empty.textContent = "Нет задач";
+        col.appendChild(empty);
+      }
+      for (const task of inColumn) {
+        const card = document.createElement("div");
+        card.className = "board-card";
+        const title = document.createElement("span");
+        title.className = "task-title";
+        title.textContent = task.title;
+        card.appendChild(title);
+        card.appendChild(createStatusSelect(task));
+        col.appendChild(card);
+      }
+      boardEl.appendChild(col);
+    }
+  }
+
+  async function loadProjects() {
+    const response = await apiFetch("/api/v1/projects");
+    const projects = await response.json();
+    renderProjects(projects);
+  }
+
   async function loadTasks() {
-    const response = await apiFetch("/api/v1/tasks");
+    const response = await apiFetch(`/api/v1/tasks?project_id=${currentProject.id}`);
     const tasks = await response.json();
-    render(tasks);
+    if (currentView === "board") {
+      renderBoard(tasks);
+    } else {
+      render(tasks);
+    }
   }
 
   async function changeStatus(id, status) {
@@ -329,6 +524,117 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    await loadTasks();
+  }
+
+  function openProject(project) {
+    currentProject = project;
+    currentView = localStorage.getItem(viewKey(project.id)) || "list";
+    projectTitle.textContent = project.name;
+    boardConfigPanel.hidden = true;
+    updateViewToggle();
+    showScreen(projectScreen);
+    loadTasks();
+  }
+
+  function updateViewToggle() {
+    toggleViewBtn.textContent = currentView === "list" ? "Доска" : "Список";
+  }
+
+  function toggleView() {
+    currentView = currentView === "list" ? "board" : "list";
+    localStorage.setItem(viewKey(currentProject.id), currentView);
+    updateViewToggle();
+    loadTasks();
+  }
+
+  async function renameProject(project) {
+    const name = prompt("Новое название проекта", project.name);
+    if (name === null || name === project.name) return;
+    const response = await apiFetch(`/api/v1/projects/${project.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description: project.description }),
+    });
+    if (!response.ok) {
+      showError(projectError, extractError(await response.json()));
+      return;
+    }
+    clearError(projectError);
+    await loadProjects();
+  }
+
+  async function deleteProject(project) {
+    if (!confirm(`Удалить проект «${project.name}» и все его задачи?`)) return;
+    const response = await apiFetch(`/api/v1/projects/${project.id}`, { method: "DELETE" });
+    if (!response.ok) {
+      showError(projectError, extractError(await response.json()));
+      return;
+    }
+    clearError(projectError);
+    await loadProjects();
+  }
+
+  function renderBoardConfig() {
+    boardConfigList.innerHTML = "";
+    const visible = (currentProject && currentProject.board_config) || STATUSES;
+    for (const status of STATUSES) {
+      const row = document.createElement("div");
+      row.className = "config-row";
+      row.dataset.status = status;
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = visible.includes(status);
+
+      const label = document.createElement("label");
+      label.textContent = status;
+
+      const up = document.createElement("button");
+      up.className = "ghost";
+      up.type = "button";
+      up.textContent = "↑";
+      up.addEventListener("click", () => moveRow(row, -1));
+
+      const down = document.createElement("button");
+      down.className = "ghost";
+      down.type = "button";
+      down.textContent = "↓";
+      down.addEventListener("click", () => moveRow(row, 1));
+
+      row.appendChild(checkbox);
+      row.appendChild(label);
+      row.appendChild(up);
+      row.appendChild(down);
+      boardConfigList.appendChild(row);
+    }
+  }
+
+  function moveRow(row, direction) {
+    const sibling = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+    if (!sibling) return;
+    boardConfigList.insertBefore(direction < 0 ? row : sibling, direction < 0 ? sibling : row);
+  }
+
+  async function saveBoardConfig() {
+    const ordered = [];
+    for (const row of boardConfigList.children) {
+      const checkbox = row.querySelector('input[type="checkbox"]');
+      if (checkbox.checked) ordered.push(row.dataset.status);
+    }
+    const response = await apiFetch(`/api/v1/projects/${currentProject.id}/board-config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ board_config: ordered }),
+    });
+    if (!response.ok) {
+      showError(formError, extractError(await response.json()));
+      return;
+    }
+    clearError(formError);
+    const updated = await response.json();
+    currentProject = updated;
+    boardConfigPanel.hidden = true;
     await loadTasks();
   }
 
@@ -349,8 +655,8 @@
     const data = await response.json();
     setToken(data.access_token);
     loginForm.reset();
-    showScreen(tasksScreen);
-    await loadTasks();
+    showScreen(projectsScreen);
+    await loadProjects();
   });
 
   registerForm.addEventListener("submit", async (event) => {
@@ -379,8 +685,8 @@
     const data = await loginResponse.json();
     setToken(data.access_token);
     registerForm.reset();
-    showScreen(tasksScreen);
-    await loadTasks();
+    showScreen(projectsScreen);
+    await loadProjects();
   });
 
   document.getElementById("to-register").addEventListener("click", () => {
@@ -399,6 +705,54 @@
     showScreen(loginScreen);
   });
 
+  document.getElementById("logout-btn-2").addEventListener("click", () => {
+    clearToken();
+    clearError(loginError);
+    showScreen(loginScreen);
+  });
+
+  document.getElementById("back-to-projects").addEventListener("click", () => {
+    currentProject = null;
+    showScreen(projectsScreen);
+    loadProjects();
+  });
+
+  toggleViewBtn.addEventListener("click", toggleView);
+
+  document.getElementById("board-config-btn").addEventListener("click", () => {
+    renderBoardConfig();
+    boardConfigPanel.hidden = !boardConfigPanel.hidden;
+  });
+
+  document.getElementById("cancel-board-config").addEventListener("click", () => {
+    boardConfigPanel.hidden = true;
+  });
+
+  document.getElementById("save-board-config").addEventListener("click", saveBoardConfig);
+
+  projectForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = projectNameInput.value.trim();
+    if (!name) {
+      showError(projectError, "Название обязательно");
+      return;
+    }
+    clearError(projectError);
+    const description = projectDescriptionInput.value.trim();
+    const response = await apiFetch("/api/v1/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description: description || null }),
+    });
+    if (!response.ok) {
+      showError(projectError, extractError(await response.json()));
+      return;
+    }
+    projectNameInput.value = "";
+    projectDescriptionInput.value = "";
+    await loadProjects();
+  });
+
   taskForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = titleInput.value.trim();
@@ -410,7 +764,7 @@
     const response = await apiFetch("/api/v1/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, project_id: currentProject.id }),
     });
     if (!response.ok) {
       showError(formError, extractError(await response.json()));
@@ -421,8 +775,8 @@
   });
 
   if (getToken()) {
-    showScreen(tasksScreen);
-    loadTasks();
+    showScreen(projectsScreen);
+    loadProjects();
   } else {
     showScreen(loginScreen);
   }

@@ -16,3 +16,19 @@ class EmailAlreadyExistsError(DomainError):
 
 class InvalidCredentialsError(DomainError):
     pass
+
+
+class ProjectNotFoundError(DomainError):
+    pass
+
+
+class InvalidProjectNameError(DomainError):
+    pass
+
+
+class DuplicateProjectNameError(DomainError):
+    pass
+
+
+class InvalidBoardConfigError(DomainError):
+    pass

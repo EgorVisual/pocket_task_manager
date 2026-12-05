@@ -10,15 +10,21 @@ from domain.user import User
 from services.exceptions import InvalidCredentialsError
 from services.auth_service import AuthService
 from services.task_service import TaskService
+from services.project_service import ProjectService
 from repositories.task_repository import SqlAlchemyTaskRepository
 from repositories.user_repository import SqlAlchemyUserRepository
+from repositories.project_repository import SqlAlchemyProjectRepository
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_task_service(session: AsyncSession = Depends(get_session)) -> TaskService:  # noqa: B008
-    return TaskService(SqlAlchemyTaskRepository(session))
+    return TaskService(SqlAlchemyTaskRepository(session), SqlAlchemyProjectRepository(session))
+
+
+async def get_project_service(session: AsyncSession = Depends(get_session)) -> ProjectService:  # noqa: B008
+    return ProjectService(SqlAlchemyProjectRepository(session))
 
 
 async def get_auth_service(session: AsyncSession = Depends(get_session)) -> AuthService:  # noqa: B008

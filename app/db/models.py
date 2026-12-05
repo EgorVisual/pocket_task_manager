@@ -1,7 +1,8 @@
 from datetime import datetime
 
-from sqlalchemy import String, Integer, DateTime, MetaData, ForeignKey
-from sqlalchemy.orm import Mapped, DeclarativeBase, mapped_column
+from sqlalchemy import Text, Index, String, Integer, DateTime, MetaData, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import Mapped, DeclarativeBase, relationship, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
 
 from core.config import SETTINGS
 
@@ -19,12 +20,31 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
-class Task(Base):
-    __tablename__ = "tasks"
+class Project(Base):
+    __tablename__ = "projects"
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_projects_user_id_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    board_config: Mapped[list] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    tasks: Mapped[list["Task"]] = relationship(back_populates="project", passive_deletes=True)
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+    __table_args__ = (Index("ix_tasks_user_id_project_id", "user_id", "project_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    project: Mapped["Project"] = relationship(back_populates="tasks")

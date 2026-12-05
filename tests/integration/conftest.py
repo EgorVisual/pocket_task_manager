@@ -20,7 +20,9 @@ from core.config import SETTINGS
 os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
 TRUNCATE_ALL = text(
-    f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks, "{SETTINGS.database_schema}".users RESTART IDENTITY CASCADE'
+    f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks, '
+    f'"{SETTINGS.database_schema}".projects, '
+    f'"{SETTINGS.database_schema}".users RESTART IDENTITY CASCADE'
 )
 
 TEST_USER_EMAIL = "user@example.com"
@@ -91,3 +93,14 @@ async def auth_headers(client: AsyncClient) -> dict[str, str]:
     assert login_response.status_code == 200
     token = login_response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def project_id(client: AsyncClient, auth_headers: dict[str, str]) -> int:
+    response = await client.post(
+        "/api/v1/projects",
+        json={"name": "Входящие"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    return int(response.json()["id"])

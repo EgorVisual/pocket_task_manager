@@ -18,7 +18,7 @@ class TaskRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def list(self, user_id: int) -> list[Task]:
+    async def list(self, user_id: int, project_id: int | None = None) -> list[Task]:
         raise NotImplementedError
 
     @abstractmethod
@@ -33,6 +33,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
     async def add(self, task: Task) -> Task:
         row = TaskModel(
             user_id=task.user_id,
+            project_id=task.project_id,
             title=task.title,
             status=task.status.value,
             created_at=task.created_at,
@@ -49,10 +50,11 @@ class SqlAlchemyTaskRepository(TaskRepository):
         row = result.scalar_one_or_none()
         return self._to_domain(row) if row is not None else None
 
-    async def list(self, user_id: int) -> list[Task]:
-        result = await self._session.execute(
-            select(TaskModel).where(TaskModel.user_id == user_id).order_by(TaskModel.id.desc())
-        )
+    async def list(self, user_id: int, project_id: int | None = None) -> list[Task]:
+        stmt = select(TaskModel).where(TaskModel.user_id == user_id)
+        if project_id is not None:
+            stmt = stmt.where(TaskModel.project_id == project_id)
+        result = await self._session.execute(stmt.order_by(TaskModel.id.desc()))
         return [self._to_domain(row) for row in result.scalars().all()]
 
     async def update(self, task: Task) -> Task:
@@ -73,6 +75,7 @@ class SqlAlchemyTaskRepository(TaskRepository):
         return Task(
             id=row.id,
             user_id=row.user_id,
+            project_id=row.project_id,
             title=row.title,
             status=TaskStatus(row.status),
             created_at=row.created_at,
