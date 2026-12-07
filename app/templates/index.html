@@ -184,7 +184,11 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-bottom: 8px;
+      touch-action: none;
+      cursor: grab;
     }
+    .board-card.dragging { opacity: 0.6; pointer-events: none; }
+    .board-column.drop-target { border-color: var(--accent); background: var(--ring); }
     .board-card .task-title { font-size: 15px; }
     .board-empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
     .config-panel {
@@ -392,7 +396,11 @@
       option.selected = status === task.status;
       select.appendChild(option);
     }
-    select.addEventListener("change", () => changeStatus(task.id, select.value));
+    select.addEventListener("change", () => {
+      changeStatus(task.id, select.value).catch(() => {
+        select.value = task.status;
+      });
+    });
     return select;
   }
 
@@ -477,6 +485,7 @@
     for (const status of columns) {
       const col = document.createElement("div");
       col.className = "board-column";
+      col.dataset.status = status;
       const header = document.createElement("h3");
       header.textContent = status;
       col.appendChild(header);
@@ -491,11 +500,14 @@
       for (const task of inColumn) {
         const card = document.createElement("div");
         card.className = "board-card";
+        card.dataset.taskId = task.id;
+        card.dataset.status = task.status;
         const title = document.createElement("span");
         title.className = "task-title";
         title.textContent = task.title;
         card.appendChild(title);
         card.appendChild(createStatusSelect(task));
+        enableCardDrag(card);
         col.appendChild(card);
       }
       boardEl.appendChild(col);
@@ -519,12 +531,84 @@
   }
 
   async function changeStatus(id, status) {
-    await apiFetch(`/api/v1/tasks/${id}/status`, {
+    const response = await apiFetch(`/api/v1/tasks/${id}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    if (!response.ok) {
+      throw new Error("status change failed");
+    }
     await loadTasks();
+  }
+
+  function findTargetColumn(x, y) {
+    const el = document.elementFromPoint(x, y);
+    return el ? el.closest(".board-column") : null;
+  }
+
+  function enableCardDrag(card) {
+    let dragging = false;
+    let pointerId = null;
+    let originalColumn = null;
+    let highlightedColumn = null;
+
+    card.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("select")) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      dragging = true;
+      pointerId = event.pointerId;
+      originalColumn = card.closest(".board-column");
+      card.setPointerCapture(event.pointerId);
+      card.classList.add("dragging");
+    });
+
+    card.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const target = findTargetColumn(event.clientX, event.clientY);
+      if (target !== highlightedColumn) {
+        if (highlightedColumn) highlightedColumn.classList.remove("drop-target");
+        highlightedColumn = target;
+        if (target) target.classList.add("drop-target");
+      }
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove("dragging");
+      if (highlightedColumn) {
+        highlightedColumn.classList.remove("drop-target");
+        highlightedColumn = null;
+      }
+      originalColumn = null;
+      pointerId = null;
+    }
+
+    card.addEventListener("pointerup", (event) => {
+      if (!dragging) return;
+      const target = highlightedColumn || findTargetColumn(event.clientX, event.clientY);
+      const fromColumn = originalColumn;
+      const fromStatus = card.dataset.status;
+      endDrag();
+      if (!target || target === fromColumn) return;
+      const newStatus = target.dataset.status;
+      if (!newStatus || newStatus === fromStatus) return;
+      moveCardToStatus(card, target, fromColumn, fromStatus, newStatus);
+    });
+
+    card.addEventListener("pointercancel", endDrag);
+  }
+
+  async function moveCardToStatus(card, targetColumn, originalColumn, originalStatus, newStatus) {
+    targetColumn.appendChild(card);
+    card.dataset.status = newStatus;
+    try {
+      await changeStatus(card.dataset.taskId, newStatus);
+    } catch (err) {
+      originalColumn.appendChild(card);
+      card.dataset.status = originalStatus;
+    }
   }
 
   function openProject(project) {
