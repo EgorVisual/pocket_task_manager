@@ -23,7 +23,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
       - name: Set Short SHA
         id: short_sha_setter
         run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
@@ -37,7 +36,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
       - name: Build Images
         run: |
           docker compose -f infrastructure/docker_composes/docker-compose.build.yml build
@@ -51,12 +49,13 @@ jobs:
       - name: Push to Registry
         run: docker compose -f infrastructure/docker_composes/docker-compose.build.yml push
 
+# DEV ---------------------
+
   deploy_app:
     needs: [set_short_sha, build_and_push_app]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Create .env File
         run: |
           echo "DOCKER_USERNAME=${{ env.DOCKER_USERNAME }}" >> .env
@@ -72,7 +71,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           source: ".env"
-          target: "~/.deploy/dev/"
+          target: "~/.deploy/pocket_task_manager/dev/"
 
       - name: Copy Configurations via SSH
         uses: appleboy/scp-action@v0.1.7
@@ -82,10 +81,10 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           source: "infrastructure/"
-          target: "~/.deploy/dev/"
+          target: "~/.deploy/pocket_task_manager/dev/"
           overwrite: true
 
-      - name: Docker Compose Deploy via SSH
+      - name: Docker Stack Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -93,11 +92,12 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            cd ~/.deploy/dev
+            cd ~/.deploy/pocket_task_manager/dev
             cat .env.dev >> .env
             cp .env infrastructure/environments/.env
-
-            docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.dev.yml up -d
+            cp -r nginx/certs infrastructure/nginx/
+            
+            docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.dev.yml up -d --build
 
       - name: Post Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -107,7 +107,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            cd ~/.deploy/dev
+            cd ~/.deploy/pocket_task_manager/dev
             rm -rf infrastructure
 
       - name: Prune Old Images via SSH
@@ -118,7 +118,7 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            cd ~/.deploy/dev
+            cd ~/.deploy/pocket_task_manager/dev
             set -a
             . ./.env
             set +a
