@@ -23,6 +23,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
       - name: Set Short SHA
         id: short_sha_setter
         run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
@@ -36,6 +37,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
       - name: Build Images
         run: |
           docker compose -f infrastructure/docker_composes/docker-compose.build.yml build
