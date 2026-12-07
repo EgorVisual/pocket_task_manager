@@ -4,7 +4,7 @@ services:
     command: [ nginx-debug, '-g', 'daemon off;' ]
     ports:
       - ${NGINX_EXTERNAL_PORT}:${NGINX_PORT}
-      - 8443:443
+      - 8453:443
     networks:
       - dev
     volumes:
