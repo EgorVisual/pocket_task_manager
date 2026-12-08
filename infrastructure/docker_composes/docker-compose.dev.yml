@@ -1,4 +1,4 @@
-name: pocket_task_manager
+name: pocket_task_manager_dev
 
 services:
   nginx:
@@ -88,4 +88,3 @@ networks:
 
 volumes:
   postgres_data:
-
