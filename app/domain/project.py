@@ -11,3 +11,9 @@ class Project:
     board_config: list[str]
     created_at: datetime
     updated_at: datetime
+    domain_brief: str | None = None
+    repo_url: str | None = None
+
+    @property
+    def has_domain_brief(self) -> bool:
+        return bool(self.domain_brief and self.domain_brief.strip())

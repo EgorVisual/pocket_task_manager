@@ -177,3 +177,64 @@ async def test_update_board_config_unknown_status_rejected(service: ProjectServi
 
     with pytest.raises(InvalidBoardConfigError):
         await service.update_board_config(USER_ID, cast(int, created["id"]), ["неизвестный"])
+
+
+async def test_create_project_with_passport(service: ProjectService) -> None:
+    result = await service.create_project(
+        USER_ID,
+        "Работа",
+        "Задачи по работе",
+        domain_brief="Бриф проекта",
+        repo_url="https://github.com/example/repo",
+    )
+
+    assert result["domain_brief"] == "Бриф проекта"
+    assert result["repo_url"] == "https://github.com/example/repo"
+
+
+async def test_create_project_strips_domain_brief(service: ProjectService) -> None:
+    result = await service.create_project(USER_ID, "Работа", None, domain_brief="  Бриф  ")
+
+    assert result["domain_brief"] == "Бриф"
+
+
+async def test_create_project_normalizes_blank_domain_brief(service: ProjectService) -> None:
+    result = await service.create_project(USER_ID, "Работа", None, domain_brief="   ")
+
+    assert result["domain_brief"] is None
+
+
+async def test_update_project_sets_passport(service: ProjectService) -> None:
+    created = await service.create_project(USER_ID, "Работа", None)
+
+    result = await service.update_project(
+        USER_ID,
+        cast(int, created["id"]),
+        "Работа",
+        None,
+        domain_brief="Новый бриф",
+        repo_url="https://github.com/example/repo",
+    )
+
+    assert result["domain_brief"] == "Новый бриф"
+    assert result["repo_url"] == "https://github.com/example/repo"
+
+
+def _make_project(domain_brief: str | None) -> Project:
+    now = datetime.now()
+    return Project(
+        id=1,
+        user_id=USER_ID,
+        name="Работа",
+        description=None,
+        board_config=[],
+        created_at=now,
+        updated_at=now,
+        domain_brief=domain_brief,
+    )
+
+
+def test_has_domain_brief() -> None:
+    assert _make_project("Бриф").has_domain_brief is True
+    assert _make_project("   ").has_domain_brief is False
+    assert _make_project(None).has_domain_brief is False

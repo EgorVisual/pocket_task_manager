@@ -90,6 +90,25 @@
       box-shadow: 0 0 0 3px var(--ring);
     }
     .hint { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea::placeholder { color: #94a3b8; }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
     button.primary {
       width: 100%;
       height: 44px;
@@ -137,6 +156,24 @@
     form.inline-form { display: flex; gap: 8px; }
     form.inline-form input { flex: 1; }
     form.inline-form button.primary { width: auto; padding: 0 20px; }
+    .project-form { display: flex; flex-direction: column; gap: 8px; }
+    .project-form-row { display: flex; gap: 8px; }
+    .project-form-row input { flex: 1; }
+    .project-nav { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .project-nav-btn {
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .project-nav-btn:hover { color: var(--text); }
+    .project-nav-btn.active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+    .view-toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    .view-toolbar button { width: auto; height: 34px; padding: 0 14px; font-size: 13px; }
     ul { list-style: none; padding: 0; margin: 24px 0 0; }
     li {
       display: flex;
@@ -271,13 +308,28 @@
       <h1>Проекты</h1>
       <button id="logout-btn" class="ghost" type="button">Выйти</button>
     </header>
-    <form id="project-form" class="inline-form">
-      <input id="project-name" type="text" placeholder="Название проекта" autocomplete="off">
-      <input id="project-description" type="text" placeholder="Описание (необязательно)" autocomplete="off">
-      <button class="primary" type="submit">Создать</button>
-    </form>
-    <p id="project-error" class="error" hidden></p>
-    <ul id="project-list"></ul>
+
+    <nav class="project-nav">
+      <button id="nav-projects-list" class="project-nav-btn active" type="button">Список</button>
+      <button id="nav-projects-create" class="project-nav-btn" type="button">Создать</button>
+    </nav>
+
+    <section id="projects-list-view">
+      <ul id="project-list"></ul>
+    </section>
+
+    <section id="projects-create-view" hidden>
+      <form id="project-form" class="project-form">
+        <div class="project-form-row">
+          <input id="project-name" type="text" placeholder="Название проекта" autocomplete="off">
+          <input id="project-description" type="text" placeholder="Описание (необязательно)" autocomplete="off">
+        </div>
+        <textarea id="project-domain-brief" placeholder="Доменный бриф (необязательно, до 2000 символов)" rows="3"></textarea>
+        <input id="project-repo-url" type="text" placeholder="Ссылка на репозиторий (необязательно)" autocomplete="off">
+        <button class="primary" type="submit">Создать</button>
+      </form>
+      <p id="project-error" class="error" hidden></p>
+    </section>
   </section>
 
   <section id="project-screen" class="main" hidden>
@@ -287,26 +339,59 @@
         <h1 id="project-title">Проект</h1>
       </div>
       <div class="topbar-actions">
-        <button id="toggle-view" class="ghost" type="button">Доска</button>
-        <button id="board-config-btn" class="ghost" type="button">Колонки</button>
         <button id="logout-btn-2" class="ghost" type="button">Выйти</button>
       </div>
     </header>
-    <form id="task-form" class="inline-form">
-      <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
-      <button class="primary" type="submit">Добавить</button>
-    </form>
-    <p id="form-error" class="error" hidden></p>
-    <ul id="task-list"></ul>
-    <div id="board" class="board" hidden></div>
-    <div id="board-config-panel" class="config-panel" hidden>
-      <h2>Колонки доски</h2>
-      <div id="board-config-list"></div>
-      <div class="config-actions">
-        <button id="save-board-config" class="primary" type="button">Сохранить</button>
-        <button id="cancel-board-config" class="ghost" type="button">Отмена</button>
+
+    <nav class="project-nav">
+      <button id="nav-tasks" class="project-nav-btn active" type="button">Задачи</button>
+      <button id="nav-passport" class="project-nav-btn" type="button">Паспорт</button>
+      <button id="nav-statuses" class="project-nav-btn" type="button">Статусы</button>
+    </nav>
+
+    <section id="project-tasks-view">
+      <div class="view-toolbar">
+        <button id="toggle-view" class="ghost" type="button">Доска</button>
       </div>
-    </div>
+      <form id="task-form" class="inline-form">
+        <input id="task-title" type="text" placeholder="Название задачи" autocomplete="off">
+        <button class="primary" type="submit">Добавить</button>
+      </form>
+      <p id="form-error" class="error" hidden></p>
+      <ul id="task-list"></ul>
+      <div id="board" class="board" hidden></div>
+    </section>
+
+    <section id="project-passport-view" hidden>
+      <div id="passport-panel" class="config-panel">
+        <h2>Паспорт проекта</h2>
+        <div class="field">
+          <label for="passport-domain-brief">Доменный бриф</label>
+          <textarea id="passport-domain-brief" rows="4" placeholder="Опишите назначение проекта"></textarea>
+        </div>
+        <div class="field">
+          <label for="passport-repo-url">Ссылка на репозиторий</label>
+          <input id="passport-repo-url" type="text" placeholder="https://github.com/..." autocomplete="off">
+        </div>
+        <p id="passport-error" class="error" hidden></p>
+        <div class="config-actions">
+          <button id="save-passport" class="primary" type="button">Сохранить</button>
+          <button id="cancel-passport" class="ghost" type="button">Отмена</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="project-statuses-view" hidden>
+      <div id="board-config-panel" class="config-panel">
+        <h2>Статусы</h2>
+        <div id="board-config-list"></div>
+        <p id="board-config-error" class="error" hidden></p>
+        <div class="config-actions">
+          <button id="save-board-config" class="primary" type="button">Сохранить</button>
+          <button id="cancel-board-config" class="ghost" type="button">Отмена</button>
+        </div>
+      </div>
+    </section>
   </section>
 
 <script>
@@ -327,8 +412,14 @@
 
   const projectList = document.getElementById("project-list");
   const projectForm = document.getElementById("project-form");
+  const navProjectsList = document.getElementById("nav-projects-list");
+  const navProjectsCreate = document.getElementById("nav-projects-create");
+  const projectsListView = document.getElementById("projects-list-view");
+  const projectsCreateView = document.getElementById("projects-create-view");
   const projectNameInput = document.getElementById("project-name");
   const projectDescriptionInput = document.getElementById("project-description");
+  const projectDomainBriefInput = document.getElementById("project-domain-brief");
+  const projectRepoUrlInput = document.getElementById("project-repo-url");
 
   const taskList = document.getElementById("task-list");
   const boardEl = document.getElementById("board");
@@ -336,11 +427,21 @@
   const titleInput = document.getElementById("task-title");
   const projectTitle = document.getElementById("project-title");
   const toggleViewBtn = document.getElementById("toggle-view");
-  const boardConfigPanel = document.getElementById("board-config-panel");
+  const navTasks = document.getElementById("nav-tasks");
+  const navPassport = document.getElementById("nav-passport");
+  const navStatuses = document.getElementById("nav-statuses");
+  const projectTasksView = document.getElementById("project-tasks-view");
+  const projectPassportView = document.getElementById("project-passport-view");
+  const projectStatusesView = document.getElementById("project-statuses-view");
+  const passportDomainBriefInput = document.getElementById("passport-domain-brief");
+  const passportRepoUrlInput = document.getElementById("passport-repo-url");
+  const passportError = document.getElementById("passport-error");
+  const boardConfigError = document.getElementById("board-config-error");
   const boardConfigList = document.getElementById("board-config-list");
 
   let currentProject = null;
   let currentView = "list";
+  let currentSection = "tasks";
 
   function getToken() { return localStorage.getItem(TOKEN_KEY); }
   function setToken(token) { localStorage.setItem(TOKEN_KEY, token); }
@@ -353,6 +454,15 @@
     registerScreen.hidden = screen !== registerScreen;
     projectsScreen.hidden = screen !== projectsScreen;
     projectScreen.hidden = screen !== projectScreen;
+    if (screen === projectsScreen) showProjectsSection("list");
+  }
+
+  function showProjectsSection(section) {
+    projectsListView.hidden = section !== "list";
+    projectsCreateView.hidden = section !== "create";
+    navProjectsList.classList.toggle("active", section === "list");
+    navProjectsCreate.classList.toggle("active", section === "create");
+    if (section === "create") clearError(projectError);
   }
 
   function showError(el, message) {
@@ -615,10 +725,28 @@
     currentProject = project;
     currentView = localStorage.getItem(viewKey(project.id)) || "list";
     projectTitle.textContent = project.name;
-    boardConfigPanel.hidden = true;
+    showProjectSection("tasks");
     updateViewToggle();
     showScreen(projectScreen);
     loadTasks();
+  }
+
+  function showProjectSection(section) {
+    currentSection = section;
+    projectTasksView.hidden = section !== "tasks";
+    projectPassportView.hidden = section !== "passport";
+    projectStatusesView.hidden = section !== "statuses";
+    navTasks.classList.toggle("active", section === "tasks");
+    navPassport.classList.toggle("active", section === "passport");
+    navStatuses.classList.toggle("active", section === "statuses");
+    if (section === "passport") populatePassportPanel();
+    if (section === "statuses") renderBoardConfig();
+  }
+
+  function populatePassportPanel() {
+    passportDomainBriefInput.value = currentProject.domain_brief || "";
+    passportRepoUrlInput.value = currentProject.repo_url || "";
+    clearError(passportError);
   }
 
   function updateViewToggle() {
@@ -638,7 +766,12 @@
     const response = await apiFetch(`/api/v1/projects/${project.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, description: project.description }),
+      body: JSON.stringify({
+        name,
+        description: project.description,
+        domain_brief: project.domain_brief || null,
+        repo_url: project.repo_url || null,
+      }),
     });
     if (!response.ok) {
       showError(projectError, extractError(await response.json()));
@@ -712,14 +845,38 @@
       body: JSON.stringify({ board_config: ordered }),
     });
     if (!response.ok) {
-      showError(formError, extractError(await response.json()));
+      showError(boardConfigError, extractError(await response.json()));
       return;
     }
-    clearError(formError);
+    clearError(boardConfigError);
     const updated = await response.json();
     currentProject = updated;
-    boardConfigPanel.hidden = true;
+    showProjectSection("tasks");
     await loadTasks();
+  }
+
+  async function savePassport() {
+    const domainBrief = passportDomainBriefInput.value.trim();
+    const repoUrl = passportRepoUrlInput.value.trim();
+    const response = await apiFetch(`/api/v1/projects/${currentProject.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: currentProject.name,
+        description: currentProject.description,
+        domain_brief: domainBrief || null,
+        repo_url: repoUrl || null,
+      }),
+    });
+    if (!response.ok) {
+      showError(passportError, extractError(await response.json()));
+      return;
+    }
+    clearError(passportError);
+    const updated = await response.json();
+    currentProject = updated;
+    projectTitle.textContent = updated.name;
+    showProjectSection("tasks");
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -803,16 +960,18 @@
 
   toggleViewBtn.addEventListener("click", toggleView);
 
-  document.getElementById("board-config-btn").addEventListener("click", () => {
-    renderBoardConfig();
-    boardConfigPanel.hidden = !boardConfigPanel.hidden;
-  });
+  navTasks.addEventListener("click", () => showProjectSection("tasks"));
+  navPassport.addEventListener("click", () => showProjectSection("passport"));
+  navStatuses.addEventListener("click", () => showProjectSection("statuses"));
 
-  document.getElementById("cancel-board-config").addEventListener("click", () => {
-    boardConfigPanel.hidden = true;
-  });
-
+  document.getElementById("cancel-board-config").addEventListener("click", () => showProjectSection("tasks"));
   document.getElementById("save-board-config").addEventListener("click", saveBoardConfig);
+
+  document.getElementById("cancel-passport").addEventListener("click", () => showProjectSection("tasks"));
+  document.getElementById("save-passport").addEventListener("click", savePassport);
+
+  navProjectsList.addEventListener("click", () => showProjectsSection("list"));
+  navProjectsCreate.addEventListener("click", () => showProjectsSection("create"));
 
   projectForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -823,10 +982,17 @@
     }
     clearError(projectError);
     const description = projectDescriptionInput.value.trim();
+    const domainBrief = projectDomainBriefInput.value.trim();
+    const repoUrl = projectRepoUrlInput.value.trim();
     const response = await apiFetch("/api/v1/projects", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, description: description || null }),
+      body: JSON.stringify({
+        name,
+        description: description || null,
+        domain_brief: domainBrief || null,
+        repo_url: repoUrl || null,
+      }),
     });
     if (!response.ok) {
       showError(projectError, extractError(await response.json()));
@@ -834,6 +1000,9 @@
     }
     projectNameInput.value = "";
     projectDescriptionInput.value = "";
+    projectDomainBriefInput.value = "";
+    projectRepoUrlInput.value = "";
+    showProjectsSection("list");
     await loadProjects();
   });
 

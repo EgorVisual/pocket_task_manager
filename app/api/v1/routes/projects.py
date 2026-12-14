@@ -24,7 +24,13 @@ async def create_project(
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> ProjectRead:
     try:
-        project = await service.create_project(current_user.id, payload.name, payload.description)
+        project = await service.create_project(
+            current_user.id,
+            payload.name,
+            payload.description,
+            payload.domain_brief,
+            payload.repo_url,
+        )
     except InvalidProjectNameError:
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
@@ -54,7 +60,14 @@ async def update_project(
     current_user: User = Depends(get_current_user),  # noqa: B008
 ) -> ProjectRead:
     try:
-        project = await service.update_project(current_user.id, project_id, payload.name, payload.description)
+        project = await service.update_project(
+            current_user.id,
+            project_id,
+            payload.name,
+            payload.description,
+            payload.domain_brief,
+            payload.repo_url,
+        )
     except ProjectNotFoundError:
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Проект не найден") from None
     except InvalidProjectNameError:

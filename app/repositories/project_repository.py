@@ -45,6 +45,8 @@ class SqlAlchemyProjectRepository(ProjectRepository):
             user_id=project.user_id,
             name=project.name,
             description=project.description,
+            domain_brief=project.domain_brief,
+            repo_url=project.repo_url,
             board_config=project.board_config,
             created_at=project.created_at,
             updated_at=project.updated_at,
@@ -71,6 +73,8 @@ class SqlAlchemyProjectRepository(ProjectRepository):
         row = await self._get_row(project.id, project.user_id)
         row.name = project.name
         row.description = project.description
+        row.domain_brief = project.domain_brief
+        row.repo_url = project.repo_url
         row.updated_at = project.updated_at
         try:
             await self._session.flush()
@@ -113,4 +117,6 @@ class SqlAlchemyProjectRepository(ProjectRepository):
             board_config=list(row.board_config),
             created_at=row.created_at,
             updated_at=row.updated_at,
+            domain_brief=row.domain_brief,
+            repo_url=row.repo_url,
         )

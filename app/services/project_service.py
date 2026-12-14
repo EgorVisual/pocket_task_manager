@@ -13,7 +13,14 @@ class ProjectService:
     def __init__(self, repository: ProjectRepository) -> None:
         self._repository = repository
 
-    async def create_project(self, user_id: int, name: str, description: str | None) -> dict[str, object]:
+    async def create_project(
+        self,
+        user_id: int,
+        name: str,
+        description: str | None,
+        domain_brief: str | None = None,
+        repo_url: str | None = None,
+    ) -> dict[str, object]:
         now = datetime.now()
         project = Project(
             id=0,
@@ -23,6 +30,8 @@ class ProjectService:
             board_config=DEFAULT_BOARD_CONFIG,
             created_at=now,
             updated_at=now,
+            domain_brief=self._normalize_domain_brief(domain_brief),
+            repo_url=repo_url,
         )
         return self._to_dict(await self._repository.create(project))
 
@@ -41,12 +50,16 @@ class ProjectService:
         project_id: int,
         name: str,
         description: str | None,
+        domain_brief: str | None = None,
+        repo_url: str | None = None,
     ) -> dict[str, object]:
         project = await self._repository.get(project_id, user_id)
         if project is None:
             raise ProjectNotFoundError("Проект не найден")
         project.name = self._validate_name(name)
         project.description = description
+        project.domain_brief = self._normalize_domain_brief(domain_brief)
+        project.repo_url = repo_url
         project.updated_at = datetime.now()
         return self._to_dict(await self._repository.update(project))
 
@@ -88,12 +101,21 @@ class ProjectService:
         return board_config
 
     @staticmethod
+    def _normalize_domain_brief(domain_brief: str | None) -> str | None:
+        if domain_brief is None:
+            return None
+        normalized = domain_brief.strip()
+        return normalized or None
+
+    @staticmethod
     def _to_dict(project: Project) -> dict[str, object]:
         return {
             "id": project.id,
             "name": project.name,
             "description": project.description,
             "board_config": project.board_config,
+            "domain_brief": project.domain_brief,
+            "repo_url": project.repo_url,
             "created_at": project.created_at,
             "updated_at": project.updated_at,
         }
