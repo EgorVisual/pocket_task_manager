@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 60
+    telegram_bot_token: SecretStr | None = None
 
 
 SETTINGS = Settings()  # type: ignore[call-arg]

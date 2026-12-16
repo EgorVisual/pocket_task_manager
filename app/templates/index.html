@@ -123,6 +123,8 @@
     }
     button.primary:hover { background: var(--accent-hover); }
     .error { color: var(--error); margin: 12px 0 0; font-size: 13px; }
+    .success { color: var(--success, #16a34a); margin: 12px 0 0; font-size: 13px; }
+    .telegram-code-value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; letter-spacing: 4px; margin: 8px 0 0; word-break: break-all; }
     .divider {
       display: flex;
       align-items: center;
@@ -308,6 +310,7 @@
       <h1>Проекты</h1>
       <div class="topbar-actions">
         <button id="open-inbox" class="ghost" type="button">Inbox</button>
+        <button id="open-telegram" class="ghost" type="button">Telegram</button>
         <button id="logout-btn" class="ghost" type="button">Выйти</button>
       </div>
     </header>
@@ -352,6 +355,33 @@
     </form>
     <p id="idea-error" class="error" hidden></p>
     <ul id="idea-list"></ul>
+  </section>
+
+  <section id="telegram-screen" class="main" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="back-to-projects-telegram" class="ghost" type="button">← Проекты</button>
+        <h1>Telegram</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="logout-btn-4" class="ghost" type="button">Выйти</button>
+      </div>
+    </header>
+
+    <div class="config-panel">
+      <h2>Привязка Telegram</h2>
+      <p class="subtitle">Сгенерируйте одноразовый код и отправьте его боту командой /start &lt;код&gt;</p>
+      <div class="config-actions">
+        <button id="generate-telegram-code" class="primary" type="button">Сгенерировать код</button>
+        <button id="unbind-telegram" class="ghost" type="button">Отвязать Telegram</button>
+      </div>
+      <div id="telegram-code-wrap" hidden>
+        <p class="subtitle">Ваш код (действует 10 минут, один раз):</p>
+        <p id="telegram-code-value" class="telegram-code-value"></p>
+      </div>
+      <p id="telegram-error" class="error" hidden></p>
+      <p id="telegram-success" class="success" hidden></p>
+    </div>
   </section>
 
   <section id="project-screen" class="main" hidden>
@@ -470,6 +500,17 @@
   const backToProjectsBtn2 = document.getElementById("back-to-projects-2");
   const logoutBtn3 = document.getElementById("logout-btn-3");
 
+  const telegramScreen = document.getElementById("telegram-screen");
+  const openTelegramBtn = document.getElementById("open-telegram");
+  const backToProjectsTelegram = document.getElementById("back-to-projects-telegram");
+  const logoutBtn4 = document.getElementById("logout-btn-4");
+  const generateTelegramCodeBtn = document.getElementById("generate-telegram-code");
+  const unbindTelegramBtn = document.getElementById("unbind-telegram");
+  const telegramCodeWrap = document.getElementById("telegram-code-wrap");
+  const telegramCodeValue = document.getElementById("telegram-code-value");
+  const telegramError = document.getElementById("telegram-error");
+  const telegramSuccess = document.getElementById("telegram-success");
+
   let currentProject = null;
   let currentView = "list";
   let currentSection = "tasks";
@@ -486,6 +527,7 @@
     projectsScreen.hidden = screen !== projectsScreen;
     inboxScreen.hidden = screen !== inboxScreen;
     projectScreen.hidden = screen !== projectScreen;
+    telegramScreen.hidden = screen !== telegramScreen;
     if (screen === projectsScreen) showProjectsSection("list");
   }
 
@@ -1037,6 +1079,51 @@
     clearToken();
     clearError(loginError);
     showScreen(loginScreen);
+  });
+
+  openTelegramBtn.addEventListener("click", () => {
+    clearError(telegramError);
+    clearError(telegramSuccess);
+    telegramCodeWrap.hidden = true;
+    showScreen(telegramScreen);
+  });
+
+  backToProjectsTelegram.addEventListener("click", () => {
+    showScreen(projectsScreen);
+    loadProjects();
+  });
+
+  logoutBtn4.addEventListener("click", () => {
+    clearToken();
+    clearError(loginError);
+    showScreen(loginScreen);
+  });
+
+  generateTelegramCodeBtn.addEventListener("click", async () => {
+    clearError(telegramError);
+    clearError(telegramSuccess);
+    telegramCodeWrap.hidden = true;
+    const response = await apiFetch("/api/v1/auth/telegram-code", { method: "POST" });
+    if (!response.ok) {
+      showError(telegramError, extractError(await response.json()));
+      return;
+    }
+    const data = await response.json();
+    telegramCodeValue.textContent = data.code;
+    telegramCodeWrap.hidden = false;
+    showError(telegramSuccess, "Код сгенерирован. Отправьте его боту.");
+  });
+
+  unbindTelegramBtn.addEventListener("click", async () => {
+    clearError(telegramError);
+    clearError(telegramSuccess);
+    telegramCodeWrap.hidden = true;
+    const response = await apiFetch("/api/v1/auth/telegram", { method: "DELETE" });
+    if (!response.ok) {
+      showError(telegramError, extractError(await response.json()));
+      return;
+    }
+    showError(telegramSuccess, "Telegram отвязан.");
   });
 
   toggleViewBtn.addEventListener("click", toggleView);

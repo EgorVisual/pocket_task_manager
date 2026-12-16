@@ -1,8 +1,10 @@
+import asyncio
 from pathlib import Path
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Request
+from telegram.bot import build_bot, build_dispatcher
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
@@ -16,7 +18,18 @@ from api.v1.routes.projects import router as projects_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    poll_task: asyncio.Task[None] | None = None
+    if SETTINGS.telegram_bot_token is not None:
+        bot = build_bot()
+        dispatcher = build_dispatcher()
+        poll_task = asyncio.create_task(dispatcher.start_polling(bot))
     yield
+    if poll_task is not None:
+        poll_task.cancel()
+        try:
+            await poll_task
+        except asyncio.CancelledError:
+            pass
     await engine.dispose()
 
 

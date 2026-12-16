@@ -19,3 +19,8 @@ class UserRead(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class TelegramBindCodeRead(BaseModel):
+    code: str
+    expires_in_seconds: int

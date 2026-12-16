@@ -41,6 +41,7 @@ services:
       JWT_SECRET: ${BACKEND_JWT_SECRET}
       JWT_ALGORITHM: ${BACKEND_JWT_ALGORITHM}
       JWT_EXPIRES_MINUTES: ${BACKEND_JWT_EXPIRES_MINUTES}
+      TELEGRAM_BOT_TOKEN: ${BACKEND_TELEGRAM_BOT_TOKEN}
     depends_on:
       db:
         condition: service_healthy

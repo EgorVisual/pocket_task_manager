@@ -56,4 +56,6 @@ class SqlAlchemyUserRepository(UserRepository):
             id=row.id,
             email=row.email,
             password_hash=row.password_hash,
+            telegram_user_id=row.telegram_user_id,
+            telegram_active_project_id=row.telegram_active_project_id,
         )

@@ -16,6 +16,8 @@ from repositories.idea_repository import SqlAlchemyIdeaRepository
 from repositories.task_repository import SqlAlchemyTaskRepository
 from repositories.user_repository import SqlAlchemyUserRepository
 from repositories.project_repository import SqlAlchemyProjectRepository
+from services.telegram_binding_service import TelegramBindingService
+from repositories.telegram_binding_repository import SqlAlchemyTelegramBindingRepository
 
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -40,6 +42,12 @@ async def get_auth_service(session: AsyncSession = Depends(get_session)) -> Auth
         jwt_algorithm=SETTINGS.jwt_algorithm,
         jwt_expires_minutes=SETTINGS.jwt_expires_minutes,
     )
+
+
+async def get_telegram_binding_service(
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+) -> TelegramBindingService:
+    return TelegramBindingService(SqlAlchemyTelegramBindingRepository(session))
 
 
 async def get_current_user(

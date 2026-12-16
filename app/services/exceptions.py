@@ -36,3 +36,15 @@ class DuplicateProjectNameError(DomainError):
 
 class InvalidBoardConfigError(DomainError):
     pass
+
+
+class InvalidTelegramBindCodeError(DomainError):
+    pass
+
+
+class TelegramBindRateLimitError(DomainError):
+    pass
+
+
+class TelegramBindConflictError(DomainError):
+    pass
