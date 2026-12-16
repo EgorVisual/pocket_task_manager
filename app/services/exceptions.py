@@ -10,6 +10,10 @@ class InvalidTitleError(DomainError):
     pass
 
 
+class InvalidIdeaTextError(DomainError):
+    pass
+
+
 class EmailAlreadyExistsError(DomainError):
     pass
 

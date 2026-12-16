@@ -20,7 +20,8 @@ from core.config import SETTINGS
 os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
 TRUNCATE_ALL = text(
-    f'TRUNCATE TABLE "{SETTINGS.database_schema}".tasks, '
+    f'TRUNCATE TABLE "{SETTINGS.database_schema}".ideas, '
+    f'"{SETTINGS.database_schema}".tasks, '
     f'"{SETTINGS.database_schema}".projects, '
     f'"{SETTINGS.database_schema}".users RESTART IDENTITY CASCADE'
 )

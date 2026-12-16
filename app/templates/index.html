@@ -306,7 +306,10 @@
   <section id="projects-screen" class="main" hidden>
     <header class="topbar">
       <h1>Проекты</h1>
-      <button id="logout-btn" class="ghost" type="button">Выйти</button>
+      <div class="topbar-actions">
+        <button id="open-inbox" class="ghost" type="button">Inbox</button>
+        <button id="logout-btn" class="ghost" type="button">Выйти</button>
+      </div>
     </header>
 
     <nav class="project-nav">
@@ -330,6 +333,25 @@
       </form>
       <p id="project-error" class="error" hidden></p>
     </section>
+  </section>
+
+  <section id="inbox-screen" class="main" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="back-to-projects-2" class="ghost" type="button">← Проекты</button>
+        <h1>Inbox</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="logout-btn-3" class="ghost" type="button">Выйти</button>
+      </div>
+    </header>
+
+    <form id="idea-form" class="project-form">
+      <textarea id="idea-text" placeholder="Опишите идею" rows="3"></textarea>
+      <button class="primary" type="submit">Добавить идею</button>
+    </form>
+    <p id="idea-error" class="error" hidden></p>
+    <ul id="idea-list"></ul>
   </section>
 
   <section id="project-screen" class="main" hidden>
@@ -401,6 +423,7 @@
   const loginScreen = document.getElementById("login-screen");
   const registerScreen = document.getElementById("register-screen");
   const projectsScreen = document.getElementById("projects-screen");
+  const inboxScreen = document.getElementById("inbox-screen");
   const projectScreen = document.getElementById("project-screen");
 
   const loginForm = document.getElementById("login-form");
@@ -439,6 +462,14 @@
   const boardConfigError = document.getElementById("board-config-error");
   const boardConfigList = document.getElementById("board-config-list");
 
+  const ideaForm = document.getElementById("idea-form");
+  const ideaTextInput = document.getElementById("idea-text");
+  const ideaError = document.getElementById("idea-error");
+  const ideaList = document.getElementById("idea-list");
+  const openInboxBtn = document.getElementById("open-inbox");
+  const backToProjectsBtn2 = document.getElementById("back-to-projects-2");
+  const logoutBtn3 = document.getElementById("logout-btn-3");
+
   let currentProject = null;
   let currentView = "list";
   let currentSection = "tasks";
@@ -453,6 +484,7 @@
     loginScreen.hidden = screen !== loginScreen;
     registerScreen.hidden = screen !== registerScreen;
     projectsScreen.hidden = screen !== projectsScreen;
+    inboxScreen.hidden = screen !== inboxScreen;
     projectScreen.hidden = screen !== projectScreen;
     if (screen === projectsScreen) showProjectsSection("list");
   }
@@ -628,6 +660,39 @@
     const response = await apiFetch("/api/v1/projects");
     const projects = await response.json();
     renderProjects(projects);
+  }
+
+  function renderIdeas(ideas) {
+    ideaList.innerHTML = "";
+    if (ideas.length === 0) {
+      const empty = document.createElement("li");
+      const note = document.createElement("span");
+      note.className = "empty";
+      note.textContent = "Идей пока нет";
+      empty.appendChild(note);
+      ideaList.appendChild(empty);
+      return;
+    }
+    for (const idea of ideas) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const text = document.createElement("span");
+      text.className = "task-title";
+      text.textContent = idea.text;
+      info.appendChild(text);
+      const meta = document.createElement("div");
+      meta.className = "project-meta";
+      meta.textContent = idea.source === "tg" ? "Telegram" : "Интерфейс";
+      info.appendChild(meta);
+      li.appendChild(info);
+      ideaList.appendChild(li);
+    }
+  }
+
+  async function loadIdeas() {
+    const response = await apiFetch("/api/v1/ideas");
+    const ideas = await response.json();
+    renderIdeas(ideas);
   }
 
   async function loadTasks() {
@@ -958,6 +1023,22 @@
     loadProjects();
   });
 
+  openInboxBtn.addEventListener("click", () => {
+    showScreen(inboxScreen);
+    loadIdeas();
+  });
+
+  backToProjectsBtn2.addEventListener("click", () => {
+    showScreen(projectsScreen);
+    loadProjects();
+  });
+
+  logoutBtn3.addEventListener("click", () => {
+    clearToken();
+    clearError(loginError);
+    showScreen(loginScreen);
+  });
+
   toggleViewBtn.addEventListener("click", toggleView);
 
   navTasks.addEventListener("click", () => showProjectSection("tasks"));
@@ -1025,6 +1106,27 @@
     }
     titleInput.value = "";
     await loadTasks();
+  });
+
+  ideaForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = ideaTextInput.value.trim();
+    if (!text) {
+      showError(ideaError, "Текст идеи обязателен");
+      return;
+    }
+    clearError(ideaError);
+    const response = await apiFetch("/api/v1/ideas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, source: "ui" }),
+    });
+    if (!response.ok) {
+      showError(ideaError, extractError(await response.json()));
+      return;
+    }
+    ideaTextInput.value = "";
+    await loadIdeas();
   });
 
   if (getToken()) {
