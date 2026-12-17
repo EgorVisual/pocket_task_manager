@@ -86,48 +86,48 @@ jobs:
           target: "~/.deploy/pocket_task_manager/dev/"
           overwrite: true
 
-      - name: Docker Stack Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            cd ~/.deploy/pocket_task_manager/dev
-            cat .env.dev >> .env
-            cp .env infrastructure/environments/.env
-            cp -r nginx/certs infrastructure/nginx/
-            
-            docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.dev.yml up -d --build
-
-      - name: Post Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            cd ~/.deploy/pocket_task_manager/dev
-            rm -rf infrastructure
-
-      - name: Prune Old Images via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            cd ~/.deploy/pocket_task_manager/dev
-            set -a
-            . ./.env
-            set +a
-            set +e
-            REPO="${DOCKER_USERNAME}/${DOCKER_REPO}"
-            docker images "${REPO}" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' \
-              | sort -r \
-              | tail -n +3 \
-              | cut -f2 \
-              | xargs -r -n1 docker rmi || true
+#      - name: Docker Stack Deploy via SSH
+#        uses: appleboy/ssh-action@v1.0.3
+#        with:
+#          host: ${{ secrets.SSH_HOST }}
+#          username: ${{ secrets.SSH_USERNAME }}
+#          password: ${{ secrets.SSH_PASSWORD }}
+#          port: ${{ secrets.SSH_PORT }}
+#          script: |
+#            cd ~/.deploy/pocket_task_manager/dev
+#            cat .env.dev >> .env
+#            cp .env infrastructure/environments/.env
+#            cp -r nginx/certs infrastructure/nginx/
+#
+#            docker compose --env-file infrastructure/environments/.env -f infrastructure/docker_composes/docker-compose.dev.yml up -d --build
+#
+#      - name: Post Deploy via SSH
+#        uses: appleboy/ssh-action@v1.0.3
+#        with:
+#          host: ${{ secrets.SSH_HOST }}
+#          username: ${{ secrets.SSH_USERNAME }}
+#          password: ${{ secrets.SSH_PASSWORD }}
+#          port: ${{ secrets.SSH_PORT }}
+#          script: |
+#            cd ~/.deploy/pocket_task_manager/dev
+#            rm -rf infrastructure
+#
+#      - name: Prune Old Images via SSH
+#        uses: appleboy/ssh-action@v1.0.3
+#        with:
+#          host: ${{ secrets.SSH_HOST }}
+#          username: ${{ secrets.SSH_USERNAME }}
+#          password: ${{ secrets.SSH_PASSWORD }}
+#          port: ${{ secrets.SSH_PORT }}
+#          script: |
+#            cd ~/.deploy/pocket_task_manager/dev
+#            set -a
+#            . ./.env
+#            set +a
+#            set +e
+#            REPO="${DOCKER_USERNAME}/${DOCKER_REPO}"
+#            docker images "${REPO}" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' \
+#              | sort -r \
+#              | tail -n +3 \
+#              | cut -f2 \
+#              | xargs -r -n1 docker rmi || true
