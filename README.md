@@ -44,6 +44,23 @@ mypy .
 pytest -x -q
 ```
 
+## CI
+
+Проверки запускаются автоматически в GitHub Actions (`.github/workflows/ci.yml`)
+на каждый `pull_request` и на `push` в `main`:
+
+```bash
+ruff check .
+ruff format --check .
+mypy .
+pytest -q
+```
+
+Прогон ограничен 5 минутами; зависимости и `.venv` кэшируются по `poetry.lock`.
+Статус-чек `ci` можно включить в защиту ветки `main`:
+`Settings → Branches → Branch protection rules → Add rule` → `main` →
+«Require status checks to pass before merging» → выберите `ci`.
+
 ## API
 
 | Метод | Путь | Назначение |
